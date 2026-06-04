@@ -1,113 +1,100 @@
-# 뉴스 이미지 기반 주식 Top30/공시 매칭 분석 시스템
+# 뉴스 이미지 기반 주식 Top30·공시 매칭 분석 시스템 v3 Streamlit Cloud Safe
 
-매일 업로드하는 **뉴스 이미지**와 **Top30 종목 Word 파일(.docx)** 을 입력받아 관련 상장사를 추출하고, KOSPI/KOSDAQ 공시·가격·거래량·Top30 패턴을 결합해 최종 추천 후보를 기본 5개, 최대 30개까지 산출하는 Streamlit 앱입니다.
-
-> 투자 판단 보조 도구입니다. 최종 매수·매도 결정은 사용자 책임이며, 본 앱은 금융투자 자문이 아닙니다.
+이 버전은 Streamlit Community Cloud에서 `Error installing requirements`가 나지 않도록 의존성을 경량화한 배포용 버전입니다.
 
 ## 핵심 기능
 
-- 뉴스 이미지 OCR: PaddleOCR 우선, 미설치 시 pytesseract/수동 입력 fallback
-- Top30 Word 파싱: python-docx로 종목명, 코드, 상승률, 거래대금, 등락률 텍스트 추출
-- KOSPI/KOSDAQ 종목 정규화: pykrx 기반 종목명/코드 매핑
-- DART 공시 수집: OpenDART API KEY가 있으면 공식 API 사용, 없으면 DART 공개 공시화면 fallback 크롤링
-- 주식 휴장일 처리: 입력 날짜가 휴장일이면 직전 영업일 기준으로 분석
-- 매칭/랭킹: 뉴스 키워드, Top30 포함 여부, 공시 이벤트, 가격 모멘텀, 거래량 급증, 기술지표 점수 결합
-- 장기/단기 판단: 단기 트레이딩 후보와 장기 관심 후보 분리
-- LLM 분석: Hugging Face Router(OpenAI 호환 API)로 Gemma 31B/26B 선택 호출
-- 최종 보고서: Markdown/HTML 다운로드 지원
+- 뉴스 이미지 업로드 및 OCR 시도
+- OCR 실패 시 뉴스 텍스트 직접 입력 가능
+- Top30 종목 Word 파일(.docx) 파싱
+- 뉴스 ↔ Top30 ↔ 종목 마스터 ↔ DART 공시 매칭
+- DART_API_KEY가 없으면 DART 공개 공시화면 fallback 크롤링 시도
+- 공시 수집 실패 시에도 앱 중단 없이 공시 점수 0점 처리
+- 분석 기준일이 휴장일이면 직전 거래일 기준으로 분석
+- 최종 추천 종목 기본 5개, 최대 30개 선택
+- Hugging Face Router로 Gemma 31B/26B 선택 호출
+- Markdown/HTML/CSV 보고서 다운로드
 
-## 폴더 구조
+## Streamlit Cloud 배포용 requirements.txt
 
-```text
-news_stock_ai/
-  app.py
-  requirements.txt
-  .env.example
-  .streamlit/secrets.toml.example
-  src/
-    config.py
-    ocr.py
-    top30_parser.py
-    market_data.py
-    disclosure.py
-    matcher.py
-    signals.py
-    llm_client.py
-    report.py
-    utils.py
-  samples/
-    top30_sample.docx
-    sample_news.txt
+`requirements.txt`는 일부러 가볍게 구성했습니다.
+
+```txt
+streamlit
+pandas
+numpy
+requests
+beautifulsoup4
+python-dotenv
+python-docx
+Pillow
+openai
+markdown
 ```
 
-## VS Code 로컬 실행
+다음 패키지는 Streamlit Cloud에서 설치 실패 또는 런타임 오류 가능성이 있어 기본 requirements.txt에서 제외했습니다.
+
+- `FinanceDataReader` → pip 패키지명은 보통 `finance-datareader`이며, Cloud에서 실패하는 경우가 있음
+- `paddleocr`, `paddlepaddle` → 설치가 무겁고 빌드 실패 가능성이 큼
+- `pytesseract` → 파이썬 패키지만 설치해도 시스템 tesseract 바이너리가 없으면 OCR 런타임 실패 가능
+- `pykrx` → 로컬/서버에서는 유용하지만 Cloud 배포 문제 시 선택 설치 권장
+- `lxml` → 빌드 실패 방지를 위해 DART 공개화면 파서는 `html.parser` 사용
+
+로컬 고급 기능을 쓰고 싶으면 다음 명령을 추가로 실행하세요.
 
 ```bash
-cd news_stock_ai
+pip install -r requirements-local-full.txt
+```
+
+## 로컬 실행
+
+```bash
+cd news_stock_ai_v3_streamlit_cloud
 python -m venv .venv
-.venv\Scripts\activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+.venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env
-```
-
-`.env`에 필요한 값을 입력합니다.
-
-```env
-HF_TOKEN=hf_xxx
-DART_API_KEY=xxxxxxxx  # 선택사항: 없으면 공개화면 fallback 사용
-HF_MODEL_31B=google/gemma-4-31B-it:deepinfra
-HF_MODEL_26B=google/gemma-4-26B-A4B-it:deepinfra
-```
-
-실행:
-
-```bash
 streamlit run app.py
 ```
 
-## Streamlit Cloud 배포
+`.env` 예시:
 
-1. GitHub 저장소에 이 폴더를 업로드합니다.
-2. Streamlit Cloud에서 `app.py`를 메인 파일로 지정합니다.
-3. `Settings > Secrets`에 다음 형식으로 입력합니다.
+```env
+HF_TOKEN=hf_본인토큰
+DART_API_KEY=
+HF_MODEL_31B=google/gemma-4-31B-it:deepinfra
+HF_MODEL_26B=google/gemma-4-26B-A4B-it:deepinfra
+HF_ROUTER_URL=https://router.huggingface.co/v1
+```
+
+## Streamlit Cloud 배포 순서
+
+1. GitHub에 이 폴더 전체를 업로드합니다.
+2. Streamlit Cloud에서 새 앱을 생성합니다.
+3. Main file path는 `app.py`로 지정합니다.
+4. App settings → Secrets에 아래를 입력합니다.
 
 ```toml
-HF_TOKEN="hf_xxx"
-DART_API_KEY="xxxxxxxx"
-HF_MODEL_31B="google/gemma-4-31B-it:deepinfra"
-HF_MODEL_26B="google/gemma-4-26B-A4B-it:deepinfra"
+HF_TOKEN = "hf_본인토큰"
+DART_API_KEY = ""
+HF_MODEL_31B = "google/gemma-4-31B-it:deepinfra"
+HF_MODEL_26B = "google/gemma-4-26B-A4B-it:deepinfra"
+HF_ROUTER_URL = "https://router.huggingface.co/v1"
 ```
 
-## 입력 파일 형식
+5. Deploy를 누릅니다.
 
-### 뉴스 이미지
-- jpg, jpeg, png 지원
-- OCR이 실패하면 화면의 “OCR 보정 텍스트”에 직접 붙여넣기 가능
+## 설치 오류가 계속 날 때
 
-### Top30 Word 파일
-다음처럼 자유 형식도 최대한 파싱합니다.
+Streamlit Cloud의 Manage app → Logs에서 어떤 패키지에서 실패했는지 확인하세요.
+이 v3 버전에서는 무거운 OCR/금융 패키지를 기본 설치에서 제거했기 때문에 대부분의 설치 오류가 줄어듭니다.
 
-```text
-1. 삼성전자 005930 +3.12% 거래대금 1,234억
-2. SK하이닉스 000660 +4.21%
-3. 한미반도체 +7.8%
-```
+## DART_API_KEY 없이 쓰는 방식
 
-코드가 없으면 pykrx 종목명 매핑으로 보완합니다.
+- 키가 있으면 OpenDART 공식 API 우선 사용
+- 키가 없으면 `https://dart.fss.or.kr` 공개 공시목록 화면을 크롤링합니다.
+- 공개화면 구조 변경, 접속 차단, 네트워크 오류가 발생해도 앱은 중단되지 않습니다.
+- 공시 수집 실패 시 공시 점수는 0점으로 처리하고 뉴스·Top30·가격/룰 기반 분석을 계속합니다.
 
-## 점수 체계
+## 주의
 
-기본 종합점수는 다음 항목을 가중합합니다.
-
-- 뉴스 직접 언급/키워드 관련성
-- Top30 포함 및 상승률/거래대금 패턴
-- DART 공시 이벤트 강도
-- 단기 모멘텀: 5/20일선, 20일 수익률, 거래량 급증, RSI
-- 장기 품질: 60/120일 추세, 변동성, 중기 추세 안정성
-- LLM 정성 분석 보정
-
-## 주의사항
-
-- OpenDART API KEY가 없으면 DART 공개 공시화면 fallback 크롤링을 시도합니다. DART 화면 구조 변경/차단/네트워크 오류가 있으면 공시 점수는 0점으로 처리하고 앱은 계속 실행됩니다.
-- pykrx/FinanceDataReader는 네트워크가 필요한 경우가 많습니다.
-- Hugging Face 모델 ID는 실제 사용 가능한 Provider에 따라 달라질 수 있으므로 앱 사이드바에서 수정 가능합니다.
+이 앱은 투자 보조 분석 도구입니다. 매수·매도 결정은 공시 원문, 거래정지 여부, 관리종목 여부, 재무 안정성, 유동성, 백테스트를 별도로 확인한 뒤 판단해야 합니다.

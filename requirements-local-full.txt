@@ -1,0 +1,7 @@
+# 로컬/서버 고급 기능용 선택 패키지입니다.
+# Streamlit Cloud에서 설치 실패가 나면 requirements.txt에는 넣지 마세요.
+pykrx>=1.0.48
+finance-datareader>=0.9.90
+pytesseract>=0.3.10
+# paddleocr>=2.8.1
+# paddlepaddle

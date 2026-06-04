@@ -2,15 +2,9 @@ streamlit>=1.36.0
 pandas>=2.2.0
 numpy>=1.26.0
 requests>=2.31.0
+beautifulsoup4>=4.12.3
 python-dotenv>=1.0.1
 python-docx>=1.1.2
 Pillow>=10.2.0
-beautifulsoup4>=4.12.3
-lxml>=5.2.1
 openai>=1.40.0
-pykrx>=1.0.48
-FinanceDataReader>=0.9.90
 markdown>=3.6
-# OCR 선택 설치: Streamlit Cloud에서 무거우면 주석 처리 후 수동 OCR 텍스트 입력 사용
-pytesseract>=0.3.10
-# paddleocr>=2.8.1

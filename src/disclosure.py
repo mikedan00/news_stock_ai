@@ -78,7 +78,7 @@ def fetch_opendart_api(
 
 
 def _extract_public_rows(html: str, selected_date: date, source_name: str) -> list[dict]:
-    soup = BeautifulSoup(html, "lxml")
+    soup = BeautifulSoup(html, "html.parser")
     rows: list[dict] = []
     seen: set[str] = set()
 
