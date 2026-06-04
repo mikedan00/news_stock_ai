@@ -30,11 +30,12 @@ with st.sidebar:
     model_id = st.text_input("HF Router 모델 ID", value=model_id_default)
     router_url = st.text_input("HF Router URL", value=cfg.hf_router_url)
     hf_token = st.text_input("HF_TOKEN", value=cfg.hf_token, type="password")
-    dart_key = st.text_input("DART_API_KEY", value=cfg.dart_api_key, type="password")
+    dart_key = st.text_input("DART_API_KEY (선택사항)", value=cfg.dart_api_key, type="password")
+    allow_public_dart = st.checkbox("DART_API_KEY 없을 때 공개 공시화면 크롤링 fallback", value=True)
     use_llm = st.checkbox("LLM 정성 분석 실행", value=True)
     price_days = st.slider("가격 데이터 조회 기간", 90, 260, 180, 10)
     st.divider()
-    st.caption("API 키는 코드에 저장하지 말고 .env 또는 Streamlit Secrets를 사용하세요.")
+    st.caption("DART_API_KEY는 선택사항입니다. 키가 없으면 공개 공시화면 fallback을 시도하며, 실패해도 분석은 계속됩니다.")
 
 col1, col2 = st.columns(2)
 with col1:
@@ -85,7 +86,18 @@ if run:
         st.stop()
 
     with st.spinner("DART 공시 수집 중..."):
-        disclosures = fetch_dart_disclosures(dart_key, trading_date, trading_date)
+        disclosures = fetch_dart_disclosures(
+            dart_key,
+            trading_date,
+            trading_date,
+            stock_master=stock_master,
+            allow_public_fallback=allow_public_dart,
+        )
+    disclosure_status = disclosures.attrs.get("status", "") if disclosures is not None else ""
+    if disclosure_status:
+        st.caption(f"공시 수집 상태: {disclosure_status}")
+    if disclosures is None or disclosures.empty:
+        st.info("공시 데이터가 없거나 수집에 실패했습니다. 공시 점수는 0점으로 처리하고 분석을 계속합니다.")
 
     with st.spinner("가격/거래량/기술지표 분석 중..."):
         price_scores = {}

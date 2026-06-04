@@ -9,7 +9,7 @@
 - 뉴스 이미지 OCR: PaddleOCR 우선, 미설치 시 pytesseract/수동 입력 fallback
 - Top30 Word 파싱: python-docx로 종목명, 코드, 상승률, 거래대금, 등락률 텍스트 추출
 - KOSPI/KOSDAQ 종목 정규화: pykrx 기반 종목명/코드 매핑
-- DART 공시 수집: OpenDART API KEY가 있을 때 기간별 주요 공시 수집
+- DART 공시 수집: OpenDART API KEY가 있으면 공식 API 사용, 없으면 DART 공개 공시화면 fallback 크롤링
 - 주식 휴장일 처리: 입력 날짜가 휴장일이면 직전 영업일 기준으로 분석
 - 매칭/랭킹: 뉴스 키워드, Top30 포함 여부, 공시 이벤트, 가격 모멘텀, 거래량 급증, 기술지표 점수 결합
 - 장기/단기 판단: 단기 트레이딩 후보와 장기 관심 후보 분리
@@ -54,7 +54,7 @@ copy .env.example .env
 
 ```env
 HF_TOKEN=hf_xxx
-DART_API_KEY=xxxxxxxx
+DART_API_KEY=xxxxxxxx  # 선택사항: 없으면 공개화면 fallback 사용
 HF_MODEL_31B=google/gemma-4-31B-it:deepinfra
 HF_MODEL_26B=google/gemma-4-26B-A4B-it:deepinfra
 ```
@@ -108,6 +108,6 @@ HF_MODEL_26B="google/gemma-4-26B-A4B-it:deepinfra"
 
 ## 주의사항
 
-- OpenDART는 API KEY가 없으면 공시 수집이 비활성화됩니다.
+- OpenDART API KEY가 없으면 DART 공개 공시화면 fallback 크롤링을 시도합니다. DART 화면 구조 변경/차단/네트워크 오류가 있으면 공시 점수는 0점으로 처리하고 앱은 계속 실행됩니다.
 - pykrx/FinanceDataReader는 네트워크가 필요한 경우가 많습니다.
 - Hugging Face 모델 ID는 실제 사용 가능한 Provider에 따라 달라질 수 있으므로 앱 사이드바에서 수정 가능합니다.
